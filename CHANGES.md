@@ -1,3 +1,15 @@
+# 3.1.8
+
+Restriction messages and info banners under a colour scheme.
+
+- A restriction message on an activity or section ("Not available unless: ...", and its "Show more" toggle) was
+  unreadable under a dark scheme: Boost paints its box a fixed grey, and the scheme's near-white text sat on it at about
+  1:1. The box now takes the scheme's second surface and text colour, like alerts. Under the border token it has the
+  border edge, and the line above "Edit restrictions" is the border colour. Without a scheme nothing changes.
+- Info alerts and info badges and pills are marked in an info colour of their own (Boost's info teal on light schemes,
+  Bootstrap's classic info on dark ones, held to 3:1 on every shade like the other status colours), not the link
+  colour. An alert with no type loses its link-colour edge and reads as a plain panel.
+
 # 3.1.7
 
 A safety net for text under a colour scheme. The stylesheet repaints what its rules name; text a theme, plugin or
