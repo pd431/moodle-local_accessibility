@@ -511,6 +511,10 @@ final class styles_test extends \advanced_testcase {
             $this->assertStringContainsString($part, $border[0][0], $part);
         }
         $this->assertStringNotContainsString('.nav-tabs .nav-link', $border[0][0], 'tabs have their own rule');
+        $this->assertStringContainsString('.availabilityinfo,', $border[0][0], 'the restriction box has an edge');
+        $restriction = self::rules_with('html[data-a11y-tokens~="border"] body .availabilityinfo .editavailability');
+        $this->assertCount(1, $restriction);
+        $this->assertStringContainsString('border-top-color: var(--a11y-border) !important', $restriction[0][1]);
         $separator = self::rules_with('html[data-a11y-tokens~="border"] body .section .activity');
         $this->assertCount(1, $separator, 'no separator line between boxed activities');
         $this->assertStringContainsString('border-top: 0 !important', $separator[0][1]);
@@ -697,6 +701,7 @@ final class styles_test extends \advanced_testcase {
         $this->assertStringContainsString('background-color: var(--a11y-surface2) !important', $panels[0][1]);
         $this->assertStringContainsString('color: var(--a11y-text) !important', $panels[0][1]);
         $selectors = [
+            '.availabilityinfo,',
             '.submissionstatus,',
             '.submissionstatusdraft',
             '.submissionstatussubmitted',
