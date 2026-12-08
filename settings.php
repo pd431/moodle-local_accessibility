@@ -59,6 +59,13 @@ if ($hassiteconfig) {
             new lang_string('shortcut_desc', 'local_accessibility'),
             1
         ));
+        // On for new sites; db/upgrade.php keeps it off on upgraded sites (scope text-contrast-net D13).
+        $page->add(new admin_setting_configcheckbox(
+            'local_accessibility/textcontrastnet',
+            new lang_string('textcontrastnet', 'local_accessibility'),
+            new lang_string('textcontrastnet_desc', 'local_accessibility'),
+            1
+        ));
         // Fonts users may choose (spec §4): every built-in font is on until the admin turns it off; the site font is
         // always offered. Uploaded fonts are always offered; an admin removes one by deleting its file.
         $fontchoices = [];

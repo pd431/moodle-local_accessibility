@@ -28,6 +28,10 @@ final class contrast {
     public const AAA = 7.0;
     /** @var float Below this a custom scheme is refused (spec §6.2). */
     public const FLOOR = 1.5;
+    /** @var float Font size from which text counts as large (18pt). */
+    public const LARGE_PX = 24.0;
+    /** @var float Font size from which bold text counts as large (14pt). */
+    public const LARGE_BOLD_PX = 18.66;
 
     /**
      * Normalise a hex colour to lowercase #rrggbb.
@@ -116,6 +120,20 @@ final class contrast {
      */
     public static function dual_worst(string $fg, array $backgrounds, float $lc = 75.0, float $ratio = 4.5): float {
         return min(self::apca_worst($fg, $backgrounds) / $lc, self::worst($fg, $backgrounds) / $ratio);
+    }
+
+    /**
+     * The pass levels for a piece of text, by its rendered size: normal text needs Lc 75 and 4.5:1, large text (24px,
+     * or 18.66px at weight 700 or more; WCAG 2's 18pt and 14pt bold) needs Lc 60 and 3:1. The same pair the activity
+     * icons are held to, so text and icons share one floor (decisions: text-contrast-net D2).
+     *
+     * @param float $px computed font size in CSS pixels
+     * @param int $weight computed font weight
+     * @return array{lc: float, ratio: float}
+     */
+    public static function text_floor(float $px, int $weight): array {
+        $large = $px >= self::LARGE_PX || ($px >= self::LARGE_BOLD_PX && $weight >= 700);
+        return $large ? ['lc' => 60.0, 'ratio' => 3.0] : ['lc' => 75.0, 'ratio' => 4.5];
     }
 
     /**
