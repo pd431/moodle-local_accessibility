@@ -321,18 +321,19 @@ final class scheme {
 
     /** @var array<string, array<string, string>> Status mark colours (cell borders, alert markers) by mode, 3:1 floor. */
     public const STATUS_MARK = [
-        'dark' => ['ok' => '#5cb85c', 'warn' => '#f0ad4e', 'bad' => '#ff6b6b'],
-        'light' => ['ok' => '#2e7d32', 'warn' => '#b26a00', 'bad' => '#c62828'],
+        'dark' => ['ok' => '#5cb85c', 'warn' => '#f0ad4e', 'bad' => '#ff6b6b', 'info' => '#5bc0de'],
+        'light' => ['ok' => '#2e7d32', 'warn' => '#b26a00', 'bad' => '#c62828', 'info' => '#008196'],
     ];
 
     /**
      * Status mark colours under this scheme (the dot before status text, a status cell's border, an alert's marker):
-     * ok, warn and bad, each at least 3:1 on every shade. Each starts from the fixed set for the scheme's mode (light or
-     * dark); where a fixed value falls short on this scheme's shades, its lightness is moved until it passes (hue kept),
-     * and if no lightness of that hue passes, the scheme's text colour stands in. Styles read them as --a11y-ok-mark,
-     * --a11y-warn-mark and --a11y-bad-mark. Status text itself keeps the scheme's text colour.
+     * ok, warn, bad and info, each at least 3:1 on every shade. Each starts from the fixed set for the scheme's mode
+     * (light or dark; info is Boost's info teal on light schemes and Bootstrap's classic info on dark ones); where
+     * a fixed value falls short on this scheme's shades, its lightness is moved until it passes (hue kept), and if no
+     * lightness of that hue passes, the scheme's text colour stands in. Styles read them as --a11y-ok-mark,
+     * --a11y-warn-mark, --a11y-bad-mark and --a11y-info-mark. Status text itself keeps the scheme's text colour.
      *
-     * @return array<string, string> ['ok-mark' => '#5cb85c', 'warn-mark' => ..., 'bad-mark' => ...]
+     * @return array<string, string> ['ok-mark' => '#5cb85c', 'warn-mark' => ..., 'bad-mark' => ..., 'info-mark' => ...]
      */
     public function status_colours(): array {
         $out = [];

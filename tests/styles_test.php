@@ -716,7 +716,8 @@ final class styles_test extends \advanced_testcase {
         }
         $edge = self::rules_with('html[data-a11y-colour] body :where(.alert)');
         $this->assertCount(1, $edge);
-        $this->assertStringContainsString('border-inline-start: 4px solid var(--a11y-link) !important', $edge[0][1]);
+        $this->assertStringContainsString('border-color: var(--a11y-border, var(--a11y-text)) !important', $edge[0][1]);
+        $this->assertStringNotContainsString('border-inline-start', $edge[0][1], 'an alert with no type has no marker');
         // The edge's type (solid, dotted, double) and colour come from the state marks (section 7a), not a hex colour.
         foreach (['.alert-warning', '.alert-danger', '.alert-success'] as $type) {
             $this->assertCount(0, self::rules_with('html[data-a11y-colour] body :where(' . $type), $type);
@@ -1146,7 +1147,7 @@ final class styles_test extends \advanced_testcase {
             '.alert-success' => 'ok-mark',
             '.alert-warning' => 'warn-mark',
             '.alert-danger' => 'bad-mark',
-            '.alert-info' => 'link',
+            '.alert-info' => 'info-mark',
         ];
         foreach ($selectors as $class => $token) {
             $r = array_values(array_filter($rules, fn($x) => str_contains($x[0], $class)));
