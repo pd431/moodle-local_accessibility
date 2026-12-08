@@ -1,3 +1,24 @@
+# 3.1.7
+
+A safety net for text under a colour scheme. The stylesheet repaints what its rules name; text a theme, plugin or
+Moodle release paints in a way no rule reaches could stay unreadable until someone saw it and a rule was written.
+
+- New site setting "Fix remaining low-contrast text" (`textcontrastnet`): on for new sites, off on upgraded sites.
+- Under any colour scheme, text near the screen is measured against the colour behind it (background colours and
+  Bootstrap's inset fills up its ancestors). Text that fails WCAG 2 4.5:1 or APCA Lc 75 (3:1 and Lc 60 from 24px, or
+  18.66px bold) has its colour moved in lightness, keeping its hue, until it passes. Only the text colour changes.
+- Skipped: text over a background image or gradient, hidden and visually hidden text, disabled controls, editable
+  content, SVG text, pseudo-element text, the plugin's own panel; and the whole page under exact custom colours below
+  7:1, which the user chose.
+- Hover and focus: text is measured again, so a theme's hover or focus colour still shows wherever it passes.
+- Content added later, class and style changes and late style sheets are measured again. Long pages are measured as
+  they come near the screen, a few hundred elements per task.
+- Each changed element carries `data-la-contrast` (its colour before); `<html>` carries `data-a11y-contrast-fixed`
+  (how many). With developer debugging the console lists each change. Each one is a rule the stylesheet lacks.
+- Known limitations: the background is read from the element's ancestors, so text over a box positioned from elsewhere
+  is measured against the wrong colour (the net never writes a colour that reads worse than the original); iframes are
+  not reached.
+
 # 3.1.6
 
 Activity icons under a colour scheme start from the theme's own colours. Until now every icon started from Boost's

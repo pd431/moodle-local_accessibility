@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.7] - 2026-12-08
+
+- Under a colour scheme, text that still fails contrast (WCAG 2 4.5:1 and APCA Lc 75, or 3:1 and Lc 60 for large
+  text) is made lighter or darker, keeping its hue, until it passes. New setting "Fix remaining low-contrast text":
+  on for new sites, off on upgraded sites. See CHANGES.md.
+
 ## [3.1.6] - 2026-11-23
 
 - Activity icons under a colour scheme start from the colours the active theme paints (Boost, Classic, Boost Union's
