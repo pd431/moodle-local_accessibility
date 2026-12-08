@@ -611,7 +611,7 @@ final class styles_test extends \advanced_testcase {
         // agrees with it.
         $this->assertCount(4, $anchors, 'the anchor rule, the link-styled buttons rule and the navbar and popover links rules');
         $this->assertStringStartsWith('html[data-a11y-colour] body :where(.btn-link)', self::selector_only($anchors[1][0]));
-        $this->assertStringNotContainsString('text-decoration', $anchors[1][1], 'a link-styled button is not underlined');
+        $this->assertStringNotContainsString('text-decoration', $anchors[1][1], 'link buttons keep Moodle\'s underline');
         $this->assertStringContainsString('.navbar a:not(.btn, .dropdown-item)', $anchors[2][0]);
         $this->assertStringContainsString('.popover-region-container :is(a, .btn-link)', $anchors[3][0]);
         $this->assertStringContainsString('text-decoration: var(--la-anchor-line, underline) !important', $anchors[0][1]);

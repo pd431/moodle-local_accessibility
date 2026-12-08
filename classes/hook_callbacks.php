@@ -102,6 +102,10 @@ final class hook_callbacks {
             'coredark' => colour_mode::core_dark_available(),
             'shortcut' => self::shortcut_enabled(),
             'initialised' => !preferences::uses_cookie() && get_user_preferences('local_accessibility_initialised'),
+            'textcontrast' => [
+                'enabled' => (bool) get_config('local_accessibility', 'textcontrastnet'),
+                'debug' => debugging('', DEBUG_DEVELOPER),
+            ],
         ]]);
     }
 

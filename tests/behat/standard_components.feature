@@ -28,7 +28,6 @@ Feature: Standard Moodle components keep their contrast under a colour scheme
     And the "#la-alert-a" element should have a text contrast of at least 7:1
     And the "#la-menutext" element should have a text contrast of at least 7:1
     And the "#la-linkbtn" element should have a text contrast of at least 7:1
-    And the computed "text-decoration-line" of "#la-linkbtn" should be "none"
 
     Examples:
       | scheme       |
@@ -38,6 +37,38 @@ Feature: Standard Moodle components keep their contrast under a colour scheme
       | dark         |
       | cream        |
       | blackwhite   |
+
+  Scenario Outline: On Moodle 5.2 or lower a link button is not underlined under <scheme>
+    Given the site is running Moodle version 5.2 or lower
+    And the following "user preferences" exist:
+      | user     | preference                 | value    |
+      | student1 | local_accessibility_colour | <scheme> |
+    And I log in as "student1"
+    When the HTML "<button type='button' class='btn btn-link' id='la-linkbtn'>Show more</button>" is added to the main region
+    Then the computed "text-decoration-line" of "#la-linkbtn" should be "none"
+
+    Examples:
+      | scheme |
+      | dark   |
+      | cream  |
+
+  # Moodle 5.3.2 underlines link buttons in dark mode (MDL-90147), which the dark schemes switch on. The plugin adds
+  # no rule either way. A 5.3.0 or 5.3.1 site predates that change and fails this check.
+  Scenario Outline: On Moodle 5.3 or higher a link button is underlined under the dark scheme <scheme>, as in Moodle's dark mode
+    Given the site is running Moodle version 5.3 or higher
+    And the following "user preferences" exist:
+      | user     | preference                 | value    |
+      | student1 | local_accessibility_colour | <scheme> |
+    And I log in as "student1"
+    When the HTML "<button type='button' class='btn btn-link' id='la-linkbtn'>Show more</button>" is added to the main region
+    Then the computed "text-decoration-line" of "#la-linkbtn" should be "underline"
+    And the "#la-linkbtn" element should have a text contrast of at least 7:1
+
+    Examples:
+      | scheme       |
+      | dark         |
+      | highcontrast |
+      | vscodehc     |
 
   Scenario Outline: Keyboard focus shows under <scheme> whatever the theme's focus colour
     Given the following "user preferences" exist:

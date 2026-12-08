@@ -163,7 +163,8 @@ final class upgrade_test extends \advanced_testcase {
                 $this->assertFalse(get_config('accessibility_' . $w, 'version'), $w);
             }
         }
-        $this->assertEquals(2026100600, get_config('local_accessibility', 'version'));
+        // The upgrade runs on to its last savepoint.
+        $this->assertEquals(2026120800, get_config('local_accessibility', 'version'));
     }
 
     /**
@@ -249,7 +250,7 @@ final class upgrade_test extends \advanced_testcase {
         $this->assertSame('175', $c->default_size);
         // Profiles are mapped when read, never rewritten (plan D12).
         $this->assertSame($profiles, $c->profiles);
-        $this->assertEquals(2026100600, $c->version);
+        $this->assertEquals(2026120800, $c->version);
 
         // Re-running the step's helpers (an interrupted upgrade restarts the step) changes nothing.
         $snapshot = $this->snapshot();
@@ -302,6 +303,31 @@ final class upgrade_test extends \advanced_testcase {
         }
         ksort($out);
         return $out;
+    }
+
+    /**
+     * 3.1.7: a new site has the text contrast net on (the setting's default, applied at install).
+     */
+    public function test_text_contrast_net_on_for_new_sites(): void {
+        $this->assertSame('1', get_config('local_accessibility', 'textcontrastnet'));
+    }
+
+    /**
+     * 3.1.7: an upgraded site gets the text contrast net switched off; a site where an admin already chose keeps it.
+     */
+    public function test_upgrade_text_contrast_net_off_for_upgraded_sites(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/local/accessibility/db/upgrade.php');
+        $this->resetAfterTest();
+        set_config('version', 2026112300, 'local_accessibility');
+        unset_config('textcontrastnet', 'local_accessibility');
+        xmldb_local_accessibility_upgrade(2026112300);
+        $this->assertSame('0', get_config('local_accessibility', 'textcontrastnet'));
+
+        set_config('version', 2026112300, 'local_accessibility');
+        set_config('textcontrastnet', 1, 'local_accessibility');
+        xmldb_local_accessibility_upgrade(2026112300);
+        $this->assertSame('1', get_config('local_accessibility', 'textcontrastnet'));
     }
 
     /**

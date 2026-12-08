@@ -137,6 +137,20 @@ final class contrast_test extends \advanced_testcase {
     }
 
     /**
+     * Text is held to Lc 75 and 4.5:1 below the large-text sizes, and to Lc 60 and 3:1 from them.
+     */
+    public function test_text_floor(): void {
+        $normal = ['lc' => 75.0, 'ratio' => 4.5];
+        $large = ['lc' => 60.0, 'ratio' => 3.0];
+        $this->assertSame($normal, contrast::text_floor(16.0, 400));
+        $this->assertSame($normal, contrast::text_floor(23.9, 400));
+        $this->assertSame($large, contrast::text_floor(24.0, 400));
+        $this->assertSame($normal, contrast::text_floor(18.65, 700));
+        $this->assertSame($large, contrast::text_floor(18.66, 700));
+        $this->assertSame($normal, contrast::text_floor(20.0, 600));
+    }
+
+    /**
      * OKLCH round-trips within one step per channel.
      */
     public function test_oklch_roundtrip(): void {

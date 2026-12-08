@@ -1267,6 +1267,196 @@ class behat_local_accessibility extends behat_base {
     }
 
     /**
+     * Give the text contrast net time to measure what changed: it works on animation frames, after an
+     * IntersectionObserver callback, and once more after a colour transition.
+     *
+     * @Given the contrast net has had time to run
+     */
+    public function the_contrast_net_has_had_time_to_run(): void {
+        $this->getSession()->wait(700, 'false');
+    }
+
+    /**
+     * Check whether the text contrast net changed an element's colour (it marks each one with data-la-contrast).
+     *
+     * @Then /^the "(?P<css>[^"]*)" element should (?P<not>not )?be changed by the contrast net$/
+     * @param string $css
+     * @param string $not
+     */
+    public function the_element_should_be_changed_by_the_contrast_net(string $css, string $not = ''): void {
+        $this->the_contrast_net_has_had_time_to_run();
+        $this->check_script('const el = document.querySelector(' . json_encode($css) . ');
+            if (!el) {
+                return "No element matches " + ' . json_encode($css) . ';
+            }
+            const changed = el.hasAttribute("data-la-contrast");
+            if (changed === ' . ($not ? 'true' : 'false') . ') {
+                return ' . json_encode($css) . ' + (changed ? " was changed from " + el.getAttribute("data-la-contrast") +
+                    " to " + getComputedStyle(el).color : " was not changed, its colour is " + getComputedStyle(el).color);
+            }
+            return "";');
+    }
+
+    /**
+     * Check the APCA contrast of an element's text against what is behind it (|Lc|, either polarity).
+     *
+     * @Then /^the "(?P<css>[^"]*)" element should have an APCA text contrast of at least (?P<min>[0-9.]+)$/
+     * @param string $css
+     * @param string $min
+     */
+    public function the_element_should_have_apca_text_contrast(string $css, string $min): void {
+        $this->the_contrast_net_has_had_time_to_run();
+        $this->check_script('const el = document.querySelector(' . json_encode($css) . ');
+            if (!el) {
+                return "No element matches " + ' . json_encode($css) . ';
+            }
+            const back = behind(el);
+            const fg = parse(getComputedStyle(el).color);
+            const y = (c) => {
+                const v = 0.2126729 * Math.pow(c[0] / 255, 2.4) + 0.7151522 * Math.pow(c[1] / 255, 2.4) +
+                    0.0721750 * Math.pow(c[2] / 255, 2.4);
+                return v < 0.022 ? v + Math.pow(0.022 - v, 1.414) : v;
+            };
+            const yt = y(over(fg, back));
+            const yb = y(back);
+            let lc = 0;
+            if (yb > yt) {
+                const s = (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14;
+                lc = s < 0.1 ? 0 : (s - 0.027) * 100;
+            } else {
+                const s = (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14;
+                lc = s > -0.1 ? 0 : (s + 0.027) * 100;
+            }
+            return Math.abs(lc) >= ' . (float) $min . ' ? "" : "APCA Lc " + lc.toFixed(1) + " (text " +
+                getComputedStyle(el).color + " on rgb(" + back.map(Math.round).join(", ") + "))";');
+    }
+
+    /**
+     * Check that an element's text colour keeps the OKLCH hue of a given colour, within 8 degrees.
+     *
+     * @Then /^the text colour of "(?P<css>[^"]*)" should keep the hue of "(?P<hex>#[0-9a-fA-F]{6})"$/
+     * @param string $css
+     * @param string $hex
+     */
+    public function the_text_colour_should_keep_the_hue_of(string $css, string $hex): void {
+        $this->the_contrast_net_has_had_time_to_run();
+        $this->check_script('const el = document.querySelector(' . json_encode($css) . ');
+            if (!el) {
+                return "No element matches " + ' . json_encode($css) . ';
+            }
+            const hue = (c) => {
+                const f = (v) => {
+                    v /= 255;
+                    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                };
+                const [r, g, b] = c.slice(0, 3).map(f);
+                const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+                const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+                const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+                const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+                const bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+                return Math.atan2(bb, a) * 180 / Math.PI;
+            };
+            const want = ' . json_encode(strtolower($hex)) . ';
+            const ref = [1, 3, 5].map((i) => parseInt(want.substr(i, 2), 16));
+            const got = parse(getComputedStyle(el).color);
+            let d = Math.abs(hue(got) - hue(ref)) % 360;
+            d = d > 180 ? 360 - d : d;
+            return d <= 8 ? "" : "Hue moved " + d.toFixed(1) + " degrees (" + getComputedStyle(el).color + " against " +
+                want + ")";');
+    }
+
+    /**
+     * Add a class to an element, as a page script would after load.
+     *
+     * @When /^I add the class "(?P<class>[^"]*)" to "(?P<css>[^"]*)"$/
+     * @param string $class
+     * @param string $css
+     */
+    public function i_add_the_class_to(string $class, string $css): void {
+        $this->execute_script('document.querySelector(' . json_encode($css) . ').classList.add(' . json_encode($class) .
+            ');');
+    }
+
+    /**
+     * Switch the colour scheme off without a reload, as colour.js does for a live change: remove the attribute and
+     * announce the change.
+     *
+     * @When the colour scheme is switched off without a reload
+     */
+    public function the_colour_scheme_is_switched_off_without_a_reload(): void {
+        $this->execute_script('document.documentElement.removeAttribute("data-a11y-colour");
+            document.dispatchEvent(new CustomEvent("local_accessibility:changed",
+                {detail: {feature: "colour", value: "default"}}));');
+    }
+
+    /**
+     * Add a long table to the main region, and start recording long tasks from that moment.
+     *
+     * @When /^a table of (?P<rows>\d+) rows with class "(?P<class>[^"]*)" is added to the main region$/
+     * @param string $rows
+     * @param string $class
+     */
+    public function a_long_table_is_added_to_the_main_region(string $rows, string $class): void {
+        $this->execute_script('(function(rows, cls) {
+            window.laLongTasks = [];
+            new PerformanceObserver((list) => list.getEntries().forEach((e) => window.laLongTasks.push(e)))
+                .observe({type: "longtask"});
+            let html = "";
+            for (let i = 0; i < rows; i++) {
+                html += "<tr><td>Row " + i + "</td></tr>";
+            }
+            const table = document.createElement("table");
+            table.id = "la-long-table";
+            table.className = cls;
+            table.innerHTML = html;
+            const footer = document.querySelector("#region-main #sticky-footer");
+            if (footer) {
+                footer.before(table);
+            } else {
+                document.getElementById("region-main").append(table);
+            }
+            window.laTableBuilt = performance.now();
+        })(' . (int) $rows . ', ' . json_encode($class) . ');');
+        $this->the_contrast_net_has_had_time_to_run();
+    }
+
+    /**
+     * Check that the page's main thread was not blocked since the long table was added. The task that builds the
+     * table itself started before the table existed and is the step's own, so it is not counted.
+     *
+     * @Then /^no task longer than (?P<ms>\d+) ms should have run since the table was added$/
+     * @param string $ms
+     */
+    public function no_long_task_since_the_table(string $ms): void {
+        $this->check_script('const long = (window.laLongTasks || []).filter((e) => e.startTime >= window.laTableBuilt &&
+                e.duration > ' . (int) $ms . ');
+            return long.length ? "Long tasks: " + long.map((e) => Math.round(e.duration) + " ms").join(", ") : "";');
+    }
+
+    /**
+     * Check the first cell of the long table against a text contrast.
+     *
+     * @Then /^the first cell of that table should have a text contrast of at least (?P<min>[0-9.]+):1$/
+     * @param string $min
+     */
+    public function the_first_cell_of_that_table_should_have_text_contrast(string $min): void {
+        $this->the_contrast_net_has_had_time_to_run();
+        $this->the_element_should_have_text_contrast('#la-long-table tr:first-child td', $min);
+    }
+
+    /**
+     * Check that the net measured only part of the long table: what is near the screen, not every row.
+     *
+     * @Then /^fewer than (?P<max>\d+) cells of that table should be changed by the contrast net$/
+     * @param string $max
+     */
+    public function fewer_than_cells_should_be_changed(string $max): void {
+        $this->check_script('const n = document.querySelectorAll("#la-long-table td[data-la-contrast]").length;
+            return n > 0 && n < ' . (int) $max . ' ? "" : n + " cells were changed";');
+    }
+
+    /**
      * Add HTML at the end of the main region, as content loaded after the page would be. From Moodle 5.3 the region
      * ends with the sticky course navigation footer, which would cover anything added after it, so the HTML goes in
      * just before that footer.
