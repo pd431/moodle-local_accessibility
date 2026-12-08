@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Client mirror of classes/colour/* (contrast, oklch, adjust, scheme::custom) for the live preview.
+ * Client mirror of classes/colour/* (contrast, oklch, adjust, scheme::custom) for the live preview and the text
+ * contrast net (textcontrast.js).
  * The server re-validates every save (spec §8); keep every constant and step table identical to the PHP.
  *
  * Fixture (checked against the PHP): ratio('#ffffff', '#3a6ea5') -> 5.31;
@@ -98,6 +99,67 @@ export const ratio = (a, b) => {
  * @returns {number}
  */
 export const worst = (fg, bgs) => Math.min(...(Array.isArray(bgs) ? bgs : Object.values(bgs)).map((bg) => ratio(fg, bg)));
+
+/**
+ * APCA's estimated screen luminance, with its black soft clamp (contrast::apca_y).
+ *
+ * @param {string} hex normalised colour
+ * @returns {number}
+ */
+const apcaY = (hex) => {
+    let y = 0;
+    [[1, 0.2126729], [3, 0.7151522], [5, 0.0721750]].forEach(([i, w]) => {
+        y += w * Math.pow(parseInt(hex.substr(i, 2), 16) / 255, 2.4);
+    });
+    return y < 0.022 ? y + Math.pow(0.022 - y, 1.414) : y;
+};
+
+/**
+ * APCA lightness contrast, signed (contrast::apca).
+ *
+ * @param {string} fg normalised colour
+ * @param {string} bg normalised colour
+ * @returns {number} Lc
+ */
+export const apca = (fg, bg) => {
+    const yt = apcaY(fg);
+    const yb = apcaY(bg);
+    if (yb > yt) {
+        const sapc = (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14;
+        return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+    }
+    const sapc = (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14;
+    return sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+};
+
+/**
+ * The smaller of |Lc| / lc and ratio / minratio over the backgrounds: 1 or more passes both (contrast::dual_worst).
+ *
+ * @param {string} fg
+ * @param {string[]|Object} bgs an array, or a ramp object
+ * @param {number} lc
+ * @param {number} minratio
+ * @returns {number}
+ */
+export const dualWorst = (fg, bgs, lc = 75, minratio = 4.5) => {
+    const list = Array.isArray(bgs) ? bgs : Object.values(bgs);
+    return Math.min(...list.map((bg) => Math.min(Math.abs(apca(fg, bg)) / lc, ratio(fg, bg) / minratio)));
+};
+
+/** Large text: 18pt (contrast::LARGE_PX). */
+const LARGE_PX = 24;
+/** Large bold text: 14pt (contrast::LARGE_BOLD_PX). */
+const LARGE_BOLD_PX = 18.66;
+
+/**
+ * The pass levels for text of a rendered size and weight (contrast::text_floor).
+ *
+ * @param {number} px
+ * @param {number} weight
+ * @returns {Object} {lc, ratio}
+ */
+export const textFloor = (px, weight) => (px >= LARGE_PX || (px >= LARGE_BOLD_PX && weight >= 700)
+    ? {lc: 60, ratio: 3} : {lc: 75, ratio: 4.5});
 
 /**
  * Real cube root (oklch::cbrt).
@@ -204,22 +266,23 @@ export const ramp = (page) => {
  * @param {string} fg
  * @param {Object} r ramp
  * @param {number} target
+ * @param {Function} measure (fg, ramp) to a number, worst() by default (adjust::towards's $measure)
  * @returns {string|null}
  */
-export const towards = (fg, r, target) => {
-    if (worst(fg, r) >= target) {
+export const towards = (fg, r, target, measure = worst) => {
+    if (measure(fg, r) >= target) {
         return fg;
     }
     const [L, C, H] = fromHex(fg);
     const end = luminance(fg) < luminance(r.page) ? 0 : 1;
-    if (worst(toHex([end, C, H]), r) < target) {
+    if (measure(toHex([end, C, H]), r) < target) {
         return null;
     }
     let lo = L;
     let hi = end;
     for (let i = 0; i < 30; i++) {
         const mid = (lo + hi) / 2;
-        if (worst(toHex([mid, C, H]), r) >= target) {
+        if (measure(toHex([mid, C, H]), r) >= target) {
             hi = mid;
         } else {
             lo = mid;
