@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.8] - 2026-12-08
+
+- Restriction messages on activities and sections are readable under every colour scheme (they kept Boost's grey box
+  under the scheme's light text). Info alerts, badges and pills are marked in an info colour instead of the link
+  colour; an alert with no type has no coloured edge. See CHANGES.md.
+
 ## [3.1.7] - 2026-12-08
 
 - Under a colour scheme, text that still fails contrast (WCAG 2 4.5:1 and APCA Lc 75, or 3:1 and Lc 60 for large

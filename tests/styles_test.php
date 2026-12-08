@@ -511,6 +511,10 @@ final class styles_test extends \advanced_testcase {
             $this->assertStringContainsString($part, $border[0][0], $part);
         }
         $this->assertStringNotContainsString('.nav-tabs .nav-link', $border[0][0], 'tabs have their own rule');
+        $this->assertStringContainsString('.availabilityinfo,', $border[0][0], 'the restriction box has an edge');
+        $restriction = self::rules_with('html[data-a11y-tokens~="border"] body .availabilityinfo .editavailability');
+        $this->assertCount(1, $restriction);
+        $this->assertStringContainsString('border-top-color: var(--a11y-border) !important', $restriction[0][1]);
         $separator = self::rules_with('html[data-a11y-tokens~="border"] body .section .activity');
         $this->assertCount(1, $separator, 'no separator line between boxed activities');
         $this->assertStringContainsString('border-top: 0 !important', $separator[0][1]);
@@ -697,6 +701,7 @@ final class styles_test extends \advanced_testcase {
         $this->assertStringContainsString('background-color: var(--a11y-surface2) !important', $panels[0][1]);
         $this->assertStringContainsString('color: var(--a11y-text) !important', $panels[0][1]);
         $selectors = [
+            '.availabilityinfo,',
             '.submissionstatus,',
             '.submissionstatusdraft',
             '.submissionstatussubmitted',
@@ -711,7 +716,8 @@ final class styles_test extends \advanced_testcase {
         }
         $edge = self::rules_with('html[data-a11y-colour] body :where(.alert)');
         $this->assertCount(1, $edge);
-        $this->assertStringContainsString('border-inline-start: 4px solid var(--a11y-link) !important', $edge[0][1]);
+        $this->assertStringContainsString('border-color: var(--a11y-border, var(--a11y-text)) !important', $edge[0][1]);
+        $this->assertStringNotContainsString('border-inline-start', $edge[0][1], 'an alert with no type has no marker');
         // The edge's type (solid, dotted, double) and colour come from the state marks (section 7a), not a hex colour.
         foreach (['.alert-warning', '.alert-danger', '.alert-success'] as $type) {
             $this->assertCount(0, self::rules_with('html[data-a11y-colour] body :where(' . $type), $type);
@@ -1141,7 +1147,7 @@ final class styles_test extends \advanced_testcase {
             '.alert-success' => 'ok-mark',
             '.alert-warning' => 'warn-mark',
             '.alert-danger' => 'bad-mark',
-            '.alert-info' => 'link',
+            '.alert-info' => 'info-mark',
         ];
         foreach ($selectors as $class => $token) {
             $r = array_values(array_filter($rules, fn($x) => str_contains($x[0], $class)));

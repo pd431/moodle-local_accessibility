@@ -308,7 +308,7 @@ final class scheme_test extends \advanced_testcase {
         $schemes['custom-mid'] = scheme::custom('#777777', '#ffffff', '#ffff00', false);
         foreach ($schemes as $id => $s) {
             $colours = $s->status_colours();
-            $this->assertSame(['ok-mark', 'warn-mark', 'bad-mark'], array_keys($colours), $id);
+            $this->assertSame(['ok-mark', 'warn-mark', 'bad-mark', 'info-mark'], array_keys($colours), $id);
             foreach ($colours as $name => $hex) {
                 $this->assertGreaterThanOrEqual(3.0, contrast::worst($hex, $s->ramp), "$id $name");
                 $this->assertStringContainsString('--a11y-' . $name . ':' . $hex . ';', $s->css_properties());
