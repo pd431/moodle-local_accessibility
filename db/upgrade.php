@@ -133,6 +133,14 @@ function xmldb_local_accessibility_upgrade($oldversion) {
 
         upgrade_plugin_savepoint(true, 2026100600, 'local', 'accessibility');
     }
+    if ($oldversion < 2026120800) {
+        // 3.1.7: the text contrast net is on for new sites only; an upgraded site keeps the behaviour it had until an
+        // admin switches it on (scope text-contrast-net D13). Set explicitly, or the new-settings defaults turn it on.
+        if (get_config('local_accessibility', 'textcontrastnet') === false) {
+            set_config('textcontrastnet', 0, 'local_accessibility');
+        }
+        upgrade_plugin_savepoint(true, 2026120800, 'local', 'accessibility');
+    }
 
     return true;
 }

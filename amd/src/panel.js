@@ -40,6 +40,7 @@ import {init as initImages} from 'local_accessibility/images';
 import {init as initInlineSize} from 'local_accessibility/inlinesize';
 import {init as initMotion} from 'local_accessibility/motion';
 import {init as initRead} from 'local_accessibility/read';
+import {init as initTextContrast} from 'local_accessibility/textcontrast';
 
 // Everything natively tabbable (aria-disabled buttons stay tabbable, so the trap must include them).
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), '
@@ -796,6 +797,10 @@ const initDeviceSettings = async(config) => {
  */
 export const init = (config) => {
     configure(config);
+    if (window === window.top) {
+        // The net follows the colour scheme, whether or not this page shows the panel.
+        initTextContrast(config.textcontrast);
+    }
     panel = document.getElementById('local-accessibility-panel');
     if (!panel || window !== window.top) {
         return;
