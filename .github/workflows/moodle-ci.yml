@@ -17,11 +17,10 @@ jobs:
         # One image for every branch: 8.4 meets 4.5's floor (8.0) and is the floor for 5.2 and 5.3
         # (environment.xml). Production is MySQL-family, so there is no PostgreSQL lane.
         image: ${{ matrix.database == 'mysqli' && 'mysql:8.4' || '' }}
+        # The mysql image reads no charset variables; 8.4's server default is utf8mb4 and
+        # Moodle creates its database as utf8mb4_unicode_ci.
         env:
-          MYSQL_USER: 'root'
-          MYSQL_ALLOW_EMPTY_PASSWORD: 'true'
-          MYSQL_CHARACTER_SET_SERVER: "utf8mb4"
-          MYSQL_COLLATION_SERVER: "utf8mb4_unicode_ci"
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
         ports:
           - 3306:3306
         options: --health-cmd="mysqladmin ping" --health-interval 10s --health-timeout 5s --health-retries 5
