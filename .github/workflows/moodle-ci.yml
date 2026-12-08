@@ -13,17 +13,17 @@ jobs:
     runs-on: ubuntu-24.04
 
     services:
-      postgres:
-        # Lowest version satisfying 4.5 and 5.2 (4.5 needs >= 13, 5.2 needs >= 16;
-        # environment.xml). MOODLE_503_STABLE needs PostgreSQL >= 17 (environment.xml
-        # 5.3 block), so its rows override the image via matrix.pgsql-image.
-        image: ${{ matrix.database == 'pgsql' && (matrix.pgsql-image || 'postgres:16') || '' }}
+      mysql:
+        # One image for every branch: 8.4 meets 4.5's floor (8.0) and is the floor for 5.2 and 5.3
+        # (environment.xml). Production is MySQL-family, so there is no PostgreSQL lane.
+        image: ${{ matrix.database == 'mysqli' && 'mysql:8.4' || '' }}
+        # The mysql image reads no charset variables; 8.4's server default is utf8mb4 and
+        # Moodle creates its database as utf8mb4_unicode_ci.
         env:
-          POSTGRES_USER: 'postgres'
-          POSTGRES_HOST_AUTH_METHOD: 'trust'
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
         ports:
-          - 5432:5432
-        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 3
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval 10s --health-timeout 5s --health-retries 5
 
       mariadb:
         # Lowest version satisfying 4.5 and 5.2 (4.5 needs >= 10.6.7, 5.2 needs
@@ -40,17 +40,17 @@ jobs:
 
     strategy:
       fail-fast: false
-      # Moodle 4.5, 5.2 and 5.3, all blocking. Each branch at its PHP floor and
-      # ceiling (4.5: 8.1-8.3, 5.2 and 5.3: 8.3-8.4; environment.xml and core's
-      # push.yml), with the two database engines alternating so both are exercised.
+      # Moodle 4.5, 5.2 and 5.3, all blocking. Each branch runs once on MySQL and once on
+      # MariaDB, with its PHP floor on one and its ceiling on the other (4.5: 8.1-8.3,
+      # 5.2 and 5.3: 8.3-8.4; environment.xml and core's push.yml).
       matrix:
         include:
-          - {moodle-branch: MOODLE_405_STABLE, php: '8.1', database: pgsql}
+          - {moodle-branch: MOODLE_405_STABLE, php: '8.1', database: mysqli}
           - {moodle-branch: MOODLE_405_STABLE, php: '8.3', database: mariadb}
-          - {moodle-branch: MOODLE_502_STABLE, php: '8.3', database: mariadb}
-          - {moodle-branch: MOODLE_502_STABLE, php: '8.4', database: pgsql}
-          - {moodle-branch: MOODLE_503_STABLE, php: '8.4', database: pgsql, pgsql-image: 'postgres:17', mariadb-image: 'mariadb:11.4'}
-          - {moodle-branch: MOODLE_503_STABLE, php: '8.3', database: mariadb, pgsql-image: 'postgres:17', mariadb-image: 'mariadb:11.4'}
+          - {moodle-branch: MOODLE_502_STABLE, php: '8.3', database: mysqli}
+          - {moodle-branch: MOODLE_502_STABLE, php: '8.4', database: mariadb}
+          - {moodle-branch: MOODLE_503_STABLE, php: '8.3', database: mysqli}
+          - {moodle-branch: MOODLE_503_STABLE, php: '8.4', database: mariadb, mariadb-image: 'mariadb:11.4'}
 
     steps:
       - name: Check out repository code
